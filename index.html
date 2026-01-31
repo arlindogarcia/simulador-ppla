@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador PPLA - Gerador de Etiquetas</title>
+    <style>
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-tertiary: #0f3460;
+            --accent: #e94560;
+            --accent-light: #ff6b6b;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --border-color: #2d2d4a;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --error: #f87171;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-info {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            height: calc(100vh - 80px);
+        }
+
+        .panel {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: var(--bg-tertiary);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow: auto;
+            padding: 15px;
+        }
+
+        .editor-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #ppla-input {
+            flex: 1;
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            color: #7ee787;
+            resize: none;
+            outline: none;
+            line-height: 1.6;
+        }
+
+        #ppla-input::placeholder {
+            color: #484f58;
+        }
+
+        #ppla-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.2);
+        }
+
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            background: #2d2d2d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .label-wrapper {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #label-canvas {
+            display: block;
+            background: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: #1a4a7a;
+        }
+
+        .label-settings {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .setting-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .setting-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .setting-group input {
+            width: 80px;
+            padding: 6px 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+
+        .setting-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .reference-panel {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .reference-panel.open {
+            right: 0;
+        }
+
+        .reference-panel .panel-header {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .reference-section {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .reference-section h3 {
+            color: var(--accent);
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .command-example {
+            background: #0d1117;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+            margin: 8px 0;
+            color: #7ee787;
+        }
+
+        .command-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin: 5px 0;
+        }
+
+        .field-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+
+        .field-table th, .field-table td {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        .field-table th {
+            background: var(--bg-tertiary);
+            color: var(--accent-light);
+        }
+
+        .field-table td:first-child {
+            font-family: monospace;
+            color: #7ee787;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            padding: 10px 15px;
+            background: var(--bg-primary);
+            border-top: 1px solid var(--border-color);
+            font-size: 0.85rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .status-dot.warning {
+            background: var(--warning);
+        }
+
+        .status-dot.error {
+            background: var(--error);
+        }
+
+        .parsed-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .parsed-line {
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .parsed-line:last-child {
+            border-bottom: none;
+        }
+
+        .parsed-type {
+            background: var(--accent);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .parsed-type.barcode {
+            background: #8b5cf6;
+        }
+
+        .parsed-type.line {
+            background: #06b6d4;
+        }
+
+        .parsed-type.box {
+            background: #f59e0b;
+        }
+
+        .parsed-type.system {
+            background: #6366f1;
+        }
+
+        .zoom-controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .zoom-btn {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .zoom-btn:hover {
+            background: var(--accent);
+        }
+
+        .zoom-value {
+            font-size: 0.85rem;
+            min-width: 45px;
+            text-align: center;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Simulador PPLA</h1>
+        <div class="header-info">
+            Emulador de Etiquetas PPLA em Tempo Real
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Editor de Comandos PPLA</h2>
+                <button class="btn btn-secondary" onclick="toggleReference()">
+                    Referência de Comandos
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="label-settings">
+                    <div class="setting-group">
+                        <label>DPI:</label>
+                        <input type="number" id="label-dpi" value="203" min="100" max="600">
+                    </div>
+                    <div class="setting-group">
+                        <label>Largura (mm):</label>
+                        <input type="number" id="label-width-mm" value="100" min="10" max="300" step="0.1">
+                    </div>
+                    <div class="setting-group">
+                        <label>Altura (mm):</label>
+                        <input type="number" id="label-height-mm" value="50" min="10" max="300" step="0.1">
+                    </div>
+                    <div class="setting-group">
+                        <label>= Largura (dots):</label>
+                        <input type="number" id="label-width" value="800" min="100" max="4000" readonly style="background: #2a2a4a;">
+                    </div>
+                    <div class="setting-group">
+                        <label>= Altura (dots):</label>
+                        <input type="number" id="label-height" value="400" min="100" max="4000" readonly style="background: #2a2a4a;">
+                    </div>
+                </div>
+                <div class="conversion-info" style="background: #1a1a3e; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 0.8rem; color: #a0a0a0;">
+                    <strong style="color: #e94560;">Conversão mm ↔ dots:</strong> 
+                    <code style="color: #4ade80;">dots = (mm × DPI) / 25.4</code> | 
+                    Com 203 DPI: <strong>1mm ≈ 8 dots</strong>
+                </div>
+                <div class="editor-container">
+                    <textarea id="ppla-input" placeholder="Digite os comandos PPLA aqui...
+
+Formato Argox (STX só no L inicial!):
+\x02L\x0D
+KW0400\x0D
+Q0200,024\x0D
+121100500050TEXTO\x0D
+E\x0D
+
+IMPORTANTE: NÃO use \x02 nos comandos KW, Q, etc.
+Apenas \x02L no início!
+
+Clique em 'Carregar Exemplo' para uma etiqueta completa!"></textarea>
+                </div>
+                <div class="parsed-info" id="parsed-info">
+                    <div style="color: var(--text-secondary);">Os comandos parseados aparecerão aqui...</div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-dot" id="status-dot"></span>
+                    <span id="status-text">Aguardando comandos...</span>
+                </div>
+                <div class="status-item">
+                    Elementos: <span id="element-count">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Visualização da Etiqueta</h2>
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="changeZoom(-0.1)">-</button>
+                    <span class="zoom-value" id="zoom-value">100%</span>
+                    <button class="zoom-btn" onclick="changeZoom(0.1)">+</button>
+                </div>
+            </div>
+            <div class="panel-content">
+                <div class="canvas-container">
+                    <div class="label-wrapper" id="label-wrapper">
+                        <canvas id="label-canvas"></canvas>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="renderLabel()">
+                            Renderizar
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearCanvas()">
+                            Limpar
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadLabel()">
+                            Download PNG
+                        </button>
+                        <button class="btn btn-secondary" onclick="copyPrintfCommand()" title="Copiar comando printf para terminal">
+                            Copiar printf
+                        </button>
+                        <button class="btn btn-secondary" onclick="loadExample()">
+                            Carregar Exemplo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="toggleReference()"></div>
+
+    <div class="reference-panel" id="reference-panel">
+        <div class="panel-header">
+            <h2>Referência PPLA</h2>
+            <button class="btn btn-secondary" onclick="toggleReference()">Fechar</button>
+        </div>
+        
+        <div class="reference-section">
+            <h3>Códigos de Controle</h3>
+            <table class="field-table">
+                <tr><th>Código</th><th>Hex</th><th>Descrição</th></tr>
+                <tr><td>\x02</td><td>STX</td><td>Start of Text - início de comando</td></tr>
+                <tr><td>\x0D</td><td>CR</td><td>Carriage Return - fim de linha</td></tr>
+                <tr><td>\x0A</td><td>LF</td><td>Line Feed - nova linha</td></tr>
+            </table>
+        </div>
+
+        <div class="reference-section">
+            <h3>Comandos do Sistema</h3>
+            <div class="command-example">\x02L</div>
+            <p class="command-desc">Entra no modo de formatação de etiqueta</p>
+            
+            <div class="command-example">E</div>
+            <p class="command-desc">Finaliza e imprime a etiqueta</p>
+            
+            <div class="command-example">\x02KWxxxx</div>
+            <p class="command-desc">Define largura da etiqueta (xxxx em dots)</p>
+            
+            <div class="command-example">Qxxxx,yyyy</div>
+            <p class="command-desc">Define altura (xxxx) e gap (yyyy) da etiqueta</p>
+            
+            <div class="command-example">\x02M0200</div>
+            <p class="command-desc">Define unidade métrica (0200 = dots)</p>
+            
+            <div class="command-example">\x02O0000</div>
+            <p class="command-desc">Define origem (ponto 0,0)</p>
+        </div>
+
+        <div class="reference-section">
+            <h3>Comando de Texto</h3>
+            <div class="command-example">nfhwyyyyxxxxDATA&lt;CR&gt;</div>
+            <table class="field-table">
+                <tr>
+                    <th>Campo</th>
+                    <th>Tamanho</th>
+                    <th>Descrição</th>
+                </tr>
+                <tr>
+                    <td>n</td>
+                    <td>1</td>
+                    <td>Rotação: 1=0°, 2=90°, 3=180°, 4=270°</td>
+                </tr>
+                <tr>
+                    <td>f</td>
+                    <td>1</td>
+                    <td>Fonte: 0-9, A-Z</td>
+                </tr>
+                <tr>
+                    <td>h</td>
+                    <td>1</td>
+                    <td>Multiplicador horizontal: 1-9</td>
+                </tr>
+                <tr>
+                    <td>w</td>
+                    <td>1</td>
+                    <td>Multiplicador vertical: 1-9</td>
+                </tr>
+                <tr>
+                    <td>yyyy</td>
+                    <td>4</td>
+                    <td>Coordenada Y (linha)</td>
+                </tr>
+                <tr>
+                    <td>xxxx</td>
+                    <td>4</td>
+                    <td>Coordenada X (coluna)</td>
+                </tr>
+                <tr>
+                    <td>DATA</td>
+                    <td>var</td>
+                    <td>Texto a imprimir</td>
+                </tr>
+            </table>
+            <div class="command-example">121100500100HELLO WORLD</div>
+            <p class="command-desc">Exemplo: Rot=1, Fonte=2, Mult=1x1, Y=0050, X=0100, Texto="HELLO WORLD"</p>
+            <div class="command-example">182201000200TITULO</div>
+            <p class="command-desc">Exemplo: Rot=1, Fonte=8 (grande), Mult=2x2, Y=0100, X=0200, Texto="TITULO"</p>
+        </div>
+
+        <div class="reference-section">
+            <h3>Comando de Código de Barras</h3>
+            <div class="command-example">ntbbbhwyyyyxxxxDATA</div>
+            <table class="field-table">
+                <tr>
+                    <th>Campo</th>
+                    <th>Tamanho</th>
+                    <th>Descrição</th>
+                </tr>
+                <tr>
+                    <td>n</td>
+                    <td>1</td>
+                    <td>Rotação: 1=0°, 2=90°, 3=180°, 4=270°</td>
+                </tr>
+                <tr>
+                    <td>t</td>
+                    <td>1</td>
+                    <td>Tipo de código de barras (A-J)</td>
+                </tr>
+                <tr>
+                    <td>bbb</td>
+                    <td>3</td>
+                    <td>Altura do código em dots</td>
+                </tr>
+                <tr>
+                    <td>h</td>
+                    <td>1</td>
+                    <td>Largura barra estreita: 1-9</td>
+                </tr>
+                <tr>
+                    <td>w</td>
+                    <td>1</td>
+                    <td>Razão largo/estreito: 0-9</td>
+                </tr>
+                <tr>
+                    <td>yyyy</td>
+                    <td>4</td>
+                    <td>Coordenada Y (4 dígitos)</td>
+                </tr>
+                <tr>
+                    <td>xxxx</td>
+                    <td>4</td>
+                    <td>Coordenada X (4 dígitos)</td>
+                </tr>
+                <tr>
+                    <td>DATA</td>
+                    <td>var</td>
+                    <td>Dados do código</td>
+                </tr>
+            </table>
+            <div class="command-example">1A08021020001007891234567890</div>
+            <p class="command-desc">Exemplo: Code39 altura=80, Y=200, X=100, Dados="7891234567890"</p>
+            <h4 style="margin-top: 10px; color: var(--text-secondary);">Tipos de Código de Barras:</h4>
+            <table class="field-table">
+                <tr><td>A</td><td colspan="2">Code 39 (padrão)</td></tr>
+                <tr><td>B</td><td colspan="2">Code 39 com dígito verificador</td></tr>
+                <tr><td>C</td><td colspan="2">Code 128</td></tr>
+                <tr><td>D</td><td colspan="2">Interleaved 2 of 5</td></tr>
+                <tr><td>E</td><td colspan="2">EAN-13</td></tr>
+                <tr><td>F</td><td colspan="2">EAN-8</td></tr>
+                <tr><td>G</td><td colspan="2">UPC-A</td></tr>
+                <tr><td>H</td><td colspan="2">UPC-E</td></tr>
+                <tr><td>I</td><td colspan="2">Codabar</td></tr>
+                <tr><td>J</td><td colspan="2">Code 93</td></tr>
+            </table>
+        </div>
+
+        <div class="reference-section">
+            <h3>Comando de Linha</h3>
+            <div class="command-example">LOwwwwhhhhyyyyxxxx</div>
+            <p class="command-desc">Desenha uma linha/caixa preta</p>
+            <table class="field-table">
+                <tr>
+                    <td>wwww</td>
+                    <td>4</td>
+                    <td>Largura em dots</td>
+                </tr>
+                <tr>
+                    <td>hhhh</td>
+                    <td>4</td>
+                    <td>Altura em dots</td>
+                </tr>
+                <tr>
+                    <td>yyyy</td>
+                    <td>4</td>
+                    <td>Coordenada Y</td>
+                </tr>
+                <tr>
+                    <td>xxxx</td>
+                    <td>4</td>
+                    <td>Coordenada X</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="reference-section">
+            <h3>Comando de Caixa</h3>
+            <div class="command-example">Xswwwwhhhhyyyyxxxx</div>
+            <p class="command-desc">Desenha uma caixa (retângulo vazado)</p>
+            <table class="field-table">
+                <tr>
+                    <td>s</td>
+                    <td>1</td>
+                    <td>Espessura da borda: 1-9</td>
+                </tr>
+                <tr>
+                    <td>wwww</td>
+                    <td>4</td>
+                    <td>Largura em dots</td>
+                </tr>
+                <tr>
+                    <td>hhhh</td>
+                    <td>4</td>
+                    <td>Altura em dots</td>
+                </tr>
+                <tr>
+                    <td>yyyy</td>
+                    <td>4</td>
+                    <td>Coordenada Y</td>
+                </tr>
+                <tr>
+                    <td>xxxx</td>
+                    <td>4</td>
+                    <td>Coordenada X</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="reference-section">
+            <h3>Fontes Disponíveis</h3>
+            <table class="field-table">
+                <tr><td>0</td><td>Fonte 0 - 12x20 dots</td></tr>
+                <tr><td>1</td><td>Fonte 1 - 8x12 dots</td></tr>
+                <tr><td>2</td><td>Fonte 2 - 10x16 dots</td></tr>
+                <tr><td>3</td><td>Fonte 3 - 14x22 dots</td></tr>
+                <tr><td>4</td><td>Fonte 4 - 18x26 dots</td></tr>
+                <tr><td>5</td><td>Fonte 5 - 24x32 dots</td></tr>
+                <tr><td>6</td><td>Fonte 6 - 14x19 dots (OCR-A)</td></tr>
+                <tr><td>7</td><td>Fonte 7 - 14x19 dots (OCR-B)</td></tr>
+                <tr><td>8</td><td>Fonte 8 - 50x70 dots</td></tr>
+                <tr><td>9</td><td>Fonte 9 - 18x30 dots</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <script src="ppla-simulator.js"></script>
+</body>
+</html>
